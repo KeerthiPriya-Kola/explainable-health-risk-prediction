@@ -1,3 +1,9 @@
+/*
+ * This is the main layout component for the React application.
+ * It defines the dark clinical sidebar, mobile top navigation, and the page container
+ * where all feature pages are rendered through the router.
+ */
+
 import React from "react";
 import { Activity, BarChart3, BrainCircuit, HeartPulse, Lightbulb, Stethoscope } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";

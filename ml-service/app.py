@@ -1,6 +1,15 @@
+"""
+This module runs the Flask API for the ML layer.
+
+It is the Python service that receives patient payloads from the Java backend,
+loads the trained diabetes and heart-risk models, produces probabilities and
+explanations, and returns clinically formatted results to the rest of the system.
+"""
+
 from __future__ import annotations
 
 import os
+from datetime import datetime, timezone
 from typing import Any, Dict, List
 
 import joblib
@@ -31,7 +40,7 @@ CORS(app)
 
 
 def risk_label(probability: float) -> str:
-    """Map a probability percentage to the requested health risk band."""
+    """Map a probability percentage to a practical risk band used by the frontend."""
     if probability <= 30:
         return "Low"
     if probability <= 70:
@@ -40,11 +49,12 @@ def risk_label(probability: float) -> str:
 
 
 def sigmoid(value: float) -> float:
+    """Convert a raw model score into a probability-like value between 0 and 1."""
     return float(1 / (1 + np.exp(-value)))
 
 
 def calibrate_probability(disease: str, model_probability: float, patient: Dict[str, Any]) -> float:
-    """Blend model confidence with a bounded clinical prior when API inputs omit key dataset predictors."""
+    """Blend the model output with a clinically sensible prior when key features are missing."""
     if disease != "diabetes":
         return model_probability
 
@@ -59,10 +69,12 @@ def calibrate_probability(disease: str, model_probability: float, patient: Dict[
 
 
 def model_path(disease: str) -> str:
+    """Return the persisted model path for a given disease model."""
     return os.path.join(MODEL_DIR, f"{disease}_model.pkl")
 
 
 def load_or_train() -> Dict[str, ModelBundle]:
+    """Load the latest models or retrain them when the files are missing or outdated."""
     os.makedirs(MODEL_DIR, exist_ok=True)
     required = {"diabetes": model_path("diabetes"), "heart": model_path("heart")}
 
@@ -134,11 +146,13 @@ MODELS = load_or_train()
 
 @app.get("/health")
 def health() -> Any:
+    """Report the service health and the models currently available to the backend."""
     return jsonify({"status": "UP", "models": list(MODELS.keys())})
 
 
 @app.post("/train")
 def train() -> Any:
+    """Trigger a retraining cycle for both disease models and return the new metrics."""
     global MODELS
     metrics = train_all_models(DATASET_DIR, MODEL_DIR)
     MODELS = load_or_train()
@@ -147,10 +161,28 @@ def train() -> Any:
 
 @app.post("/predict")
 def predict() -> Any:
-    payload = request.get_json(force=True)
-    patient = normalize_input(payload)
+    """Accept a patient record, run both disease models, and return risk probabilities."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be a JSON object with patient clinical values."}), 400
 
-    response: Dict[str, Any] = {"diseases": {}, "recommendations": build_recommendations(patient)}
+    required = ["age", "gender", "glucose", "bmi", "cholesterol", "bloodPressure", "heartRate"]
+    missing = [field for field in required if payload.get(field) in (None, "")]
+    if missing:
+        return jsonify({"error": "Missing required fields", "missing": missing}), 400
+
+    try:
+        patient = normalize_input(payload)
+    except (TypeError, ValueError):
+        return jsonify({"error": "One or more clinical values are invalid."}), 400
+
+    response: Dict[str, Any] = {
+        "diseases": {},
+        "recommendations": build_recommendations(patient),
+        "modelVersion": MODEL_VERSION,
+        "generatedAt": datetime.now(timezone.utc).isoformat(),
+        "inferenceStatus": "success",
+    }
     for disease, features in (("diabetes", DIABETES_FEATURES), ("heart", HEART_FEATURES)):
         bundle = MODELS[disease]
         frame = pd.DataFrame([{feature: patient.get(feature, 0) for feature in features}])
@@ -173,6 +205,7 @@ def predict() -> Any:
             "probability": round(probability, 2),
             "risk": risk_label(probability),
             "explanation": explain_prediction(bundle, frame),
+            "modelVersion": bundle.model_version,
         }
 
     return jsonify(response)
@@ -180,6 +213,7 @@ def predict() -> Any:
 
 @app.post("/explain")
 def explain() -> Any:
+    """Return explainability data for one disease using the same patient input contract."""
     payload = request.get_json(force=True)
     disease = payload.get("disease", "diabetes")
     if disease not in MODELS:

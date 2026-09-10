@@ -1,4 +1,4 @@
-import { Loader2, Send } from "lucide-react";
+import { Loader2, Send, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api";
@@ -23,9 +23,7 @@ const normalizeNumberValue = (value) => {
 };
 
 const validateField = (name, value) => {
-  if (name === "gender") {
-    return value ? "" : "Required";
-  }
+  if (name === "gender") return value ? "" : "Required";
   const config = fieldConfig[name];
   if (!config) return "";
   if (value === "") return "Required";
@@ -41,12 +39,14 @@ export default function Predict() {
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const navigate = useNavigate();
 
   const change = (event) => {
     const { name, value } = event.target;
     setForm({ ...form, [name]: value });
     setErrors((prev) => ({ ...prev, [name]: "" }));
+    setSubmitError("");
   };
 
   const blur = (event) => {
@@ -70,11 +70,12 @@ export default function Predict() {
     const validationErrors = validateAll();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
-      alert("Please fill all required fields");
+      setSubmitError("Please review the highlighted fields before submitting the risk assessment.");
       return;
     }
 
     setLoading(true);
+    setSubmitError("");
     try {
       const payload = {
         age: Number(form.age),
@@ -88,6 +89,9 @@ export default function Predict() {
       const { data } = await api.post("/predict", payload);
       savePrediction(data);
       navigate("/results");
+    } catch (error) {
+      const message = error?.response?.data?.error || "The prediction request could not be completed. Please try again.";
+      setSubmitError(message);
     } finally {
       setLoading(false);
     }
@@ -95,13 +99,18 @@ export default function Predict() {
 
   return (
     <section className="space-y-6">
-      <div><h2 className="text-2xl font-semibold text-[#3a0f23]">Patient Risk Prediction</h2><p className="mt-1 text-sm text-[#873a6c]">Enter current clinical indicators to classify diabetes and heart disease risk.</p></div>
-      <form onSubmit={submit} className="rounded border border-[#e0999a] bg-white p-6 shadow-sm">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#873a6c]">Clinical input</p>
+        <h2 className="mt-2 text-3xl font-semibold text-[#3a0f23]">Patient Risk Prediction</h2>
+        <p className="mt-1 text-sm text-[#873a6c]">Enter current clinical indicators to estimate diabetes and heart disease risk.</p>
+      </div>
+
+      <form onSubmit={submit} className="rounded-xl border border-[#e0999a] bg-white p-6 shadow-sm">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <Field label="Age (years)" name="age" value={form.age} onChange={change} onBlur={blur} error={errors.age} config={fieldConfig.age} />
-          <label className="space-y-1 text-sm font-medium">
+          <label className="space-y-1 text-sm font-medium text-[#491734]">
             Gender
-            <select name="gender" value={form.gender} onChange={change} className="input">
+            <select name="gender" value={form.gender} onChange={change} className="input" aria-invalid={Boolean(errors.gender)}>
               <option value="">Select gender</option>
               <option value="Male">Male</option>
               <option value="Female">Female</option>
@@ -115,7 +124,15 @@ export default function Predict() {
           <Field label="Blood Pressure (mmHg)" name="bloodPressure" value={form.bloodPressure} onChange={change} onBlur={blur} error={errors.bloodPressure} config={fieldConfig.bloodPressure} />
           <Field label="Heart Rate (bpm)" name="heartRate" value={form.heartRate} onChange={change} onBlur={blur} error={errors.heartRate} config={fieldConfig.heartRate} />
         </div>
-        <button className="mt-6 inline-flex items-center gap-2 rounded bg-[#7c2b5e] px-4 py-2.5 font-semibold text-white hover:bg-[#6b2353] active:bg-[#5a1c46]" disabled={loading}>
+
+        {submitError && (
+          <div className="mt-5 flex items-start gap-2 rounded border border-[#f2c5c5] bg-[#fff5f5] p-3 text-sm text-[#7a2a35]">
+            <ShieldAlert size={18} className="mt-0.5 shrink-0" />
+            <span>{submitError}</span>
+          </div>
+        )}
+
+        <button className="mt-6 inline-flex items-center gap-2 rounded bg-[#7c2b5e] px-4 py-2.5 font-semibold text-white transition hover:bg-[#6b2353] active:bg-[#5a1c46] disabled:cursor-not-allowed disabled:opacity-70" disabled={loading} type="submit">
           {loading ? <Loader2 className="animate-spin" size={18} /> : <Send size={18} />} Predict Risk
         </button>
       </form>
@@ -125,7 +142,7 @@ export default function Predict() {
 
 function Field({ label, error, config, ...props }) {
   return (
-    <label className="space-y-1 text-sm font-medium">
+    <label className="space-y-1 text-sm font-medium text-[#491734]">
       {label}
       <input
         type="number"
@@ -134,6 +151,7 @@ function Field({ label, error, config, ...props }) {
         max={config.max}
         inputMode={config.integer ? "numeric" : "decimal"}
         className={`input ${error ? "border-[#873a6c] ring-[#873a6c]/20" : ""}`}
+        aria-invalid={Boolean(error)}
         {...props}
       />
       {error && <p className="text-xs text-[#873a6c]">{error}</p>}

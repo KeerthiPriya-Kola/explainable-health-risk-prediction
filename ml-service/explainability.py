@@ -1,3 +1,10 @@
+"""
+This module generates explainability output for each patient prediction.
+
+It combines SHAP and LIME techniques to surface the most influential features,
+which are then displayed in the frontend's Explainability page for clinical review.
+"""
+
 from __future__ import annotations
 
 from collections import defaultdict
@@ -13,6 +20,7 @@ EXPECTED_FEATURES = ["age", "gender", "glucose", "bmi", "cholesterol", "bloodPre
 
 
 def _clean_feature_name(name: str) -> str:
+    """Normalize transformed feature names back to the labels used in the application."""
     cleaned = name
     for prefix in ("num__", "cat__", "preprocessor__", "selector__"):
         cleaned = cleaned.replace(prefix, "")
@@ -22,6 +30,7 @@ def _clean_feature_name(name: str) -> str:
 
 
 def _transformed_feature_names(bundle) -> List[str]:
+    """Return the feature names after preprocessing so explanation values match the input fields."""
     features = bundle.pipeline.named_steps["features"]
     try:
         return [_clean_feature_name(name) for name in features.get_feature_names_out()]
@@ -30,11 +39,13 @@ def _transformed_feature_names(bundle) -> List[str]:
 
 
 def _rank_scores(scores: Dict[str, float], limit: int = 5) -> List[Dict]:
+    """Convert a raw score map into a ranked explanation list sorted by absolute effect size."""
     ranked = sorted(scores.items(), key=lambda item: abs(item[1]), reverse=True)
     return [{"feature": name, "impact": round(float(value), 4)} for name, value in ranked[:limit]]
 
 
 def _fallback_factor_scores(bundle, frame: pd.DataFrame) -> List[Dict]:
+    """Compute a simple fallback ranking when SHAP or LIME cannot be generated."""
     model = bundle.pipeline.named_steps["model"]
     names = _transformed_feature_names(bundle)
     if hasattr(model, "feature_importances_"):
@@ -52,6 +63,7 @@ def _fallback_factor_scores(bundle, frame: pd.DataFrame) -> List[Dict]:
 
 
 def _class_one_values(values) -> np.ndarray:
+    """Normalize SHAP output arrays so they can be read as contribution values for class 1."""
     arr = np.asarray(values)
     if arr.ndim == 3:
         return arr[0, :, 1]
@@ -61,6 +73,7 @@ def _class_one_values(values) -> np.ndarray:
 
 
 def _shap_factors(bundle, frame: pd.DataFrame) -> List[Dict]:
+    """Compute explanation factors using SHAP and return the strongest contributors."""
     features = bundle.pipeline.named_steps["features"]
     model = bundle.pipeline.named_steps["model"]
     background = getattr(bundle, "background_frame", frame)[list(frame.columns)]
@@ -86,12 +99,14 @@ def _shap_factors(bundle, frame: pd.DataFrame) -> List[Dict]:
 
 
 def _encode_lime_frame(frame: pd.DataFrame) -> pd.DataFrame:
+    """Encode gender into the numeric format expected by LIME's tabular explainer."""
     encoded = frame.copy()
     encoded["gender"] = encoded["gender"].map({"Female": 0, "Male": 1, "Other": 2}).fillna(2).astype(int)
     return encoded
 
 
 def _decode_lime_rows(rows: np.ndarray, columns: List[str]) -> pd.DataFrame:
+    """Translate LIME's encoded rows back into readable gender values for model scoring."""
     decoded = pd.DataFrame(rows, columns=columns)
     gender_map = {0: "Female", 1: "Male", 2: "Other"}
     decoded["gender"] = decoded["gender"].round().clip(0, 2).astype(int).map(gender_map)
@@ -99,6 +114,7 @@ def _decode_lime_rows(rows: np.ndarray, columns: List[str]) -> pd.DataFrame:
 
 
 def _lime_factors(bundle, frame: pd.DataFrame) -> List[Dict]:
+    """Compute explanation factors using LIME and return a readable impact list."""
     background = getattr(bundle, "background_frame", frame)[list(frame.columns)].copy()
     columns = list(frame.columns)
     encoded_background = _encode_lime_frame(background)
@@ -133,6 +149,7 @@ def _lime_factors(bundle, frame: pd.DataFrame) -> List[Dict]:
 
 
 def explain_prediction(bundle, frame: pd.DataFrame) -> Dict:
+    """Generate the final explanation payload used by the API and React UI."""
     try:
         shap_factors = _shap_factors(bundle, frame)
     except Exception:

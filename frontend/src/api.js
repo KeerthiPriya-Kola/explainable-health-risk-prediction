@@ -1,3 +1,8 @@
+/*
+ * This file creates the shared Axios instance used across the frontend.
+ * It centralizes the backend base URL and timeout so every API call follows the same configuration.
+ */
+
 import axios from "axios";
 
 export const api = axios.create({

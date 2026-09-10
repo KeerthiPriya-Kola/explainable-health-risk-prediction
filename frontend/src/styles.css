@@ -1,3 +1,8 @@
+/*
+ * This is the global stylesheet for the frontend.
+ * It enables Tailwind utilities and sets the app-wide background, typography, and input styling.
+ */
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -6,14 +11,32 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background-color: #f2d6d0;
+  background: linear-gradient(180deg, #f5e1df 0%, #f7f2f2 100%);
   color: #491734;
 }
 
+#root {
+  min-height: 100vh;
+}
+
 .input {
-  @apply mt-1 block w-full rounded border border-[#c47e8a] bg-white px-3 py-2 text-sm text-[#3a0f23] outline-none focus:border-[#7c2b5e] focus:ring-2 focus:ring-[#7c2b5e]/20;
+  @apply mt-1 block w-full rounded border border-[#c47e8a] bg-white px-3 py-2.5 text-sm text-[#3a0f23] outline-none transition focus:border-[#7c2b5e] focus:ring-2 focus:ring-[#7c2b5e]/20;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d9a5b0;
+  border-radius: 9999px;
 }
 

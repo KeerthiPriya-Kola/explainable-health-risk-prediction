@@ -1,9 +1,17 @@
+"""
+This module creates evidence-based clinical guidance from patient values.
+
+It inspects the chosen biometric thresholds and generates plain-language actions
+that the frontend displays on the Recommendations page.
+"""
+
 from __future__ import annotations
 
 from typing import Dict, List
 
 
 def build_recommendations(patient: Dict) -> List[str]:
+    """Create a patient-specific list of recommendations based on risk-driving indicators."""
     recommendations: List[str] = []
     if patient.get("glucose", 0) > 140:
         recommendations.append("Reduce sugar intake and prefer low glycemic index meals.")

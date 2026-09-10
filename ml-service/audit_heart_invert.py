@@ -1,3 +1,9 @@
+"""
+This model-audit script tests whether the heart model behaves consistently when labels are inverted.
+
+It helps verify that learned patterns are tied to real predictive structure rather than dataset artifacts.
+"""
+
 import os
 import pandas as pd
 from preprocessing import preprocess_heart, HEART_FEATURES

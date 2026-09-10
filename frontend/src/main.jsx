@@ -1,3 +1,9 @@
+/*
+ * This file boots the React application and wires up routing.
+ * It mounts the app and navigates between Dashboard, Predict, Results, Explainability,
+ * and Recommendations without changing the overall application architecture.
+ */
+
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";

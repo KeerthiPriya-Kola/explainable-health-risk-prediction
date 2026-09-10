@@ -1,3 +1,8 @@
+/*
+ * This file stores the design palette used throughout the React dashboard.
+ * It keeps colors centralized so the app maintains a consistent clinical and branded look.
+ */
+
 export const palette = {
   pageBg: "#f2d6d0",
   surface: "#ffffff",

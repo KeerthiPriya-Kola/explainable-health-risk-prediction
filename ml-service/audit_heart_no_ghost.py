@@ -1,3 +1,9 @@
+"""
+This audit script explores whether the model is using a plausible feature set without hidden leakage.
+
+It is a diagnostic script for validating that heart-risk predictions depend on clinically meaningful inputs.
+"""
+
 import os
 import pandas as pd
 import numpy as np

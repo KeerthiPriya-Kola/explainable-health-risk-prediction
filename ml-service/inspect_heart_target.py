@@ -1,3 +1,10 @@
+"""
+This script inspects the raw heart dataset and verifies the target signal before training.
+
+It highlights how the cardiovascular features differ across positive and negative cases,
+which helps diagnose dataset quality and risk patterns.
+"""
+
 import os
 import pandas as pd
 from preprocessing import preprocess_heart, HEART_FEATURES

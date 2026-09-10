@@ -1,5 +1,11 @@
 package com.miniproject.healthrisk.model;
 
+/*
+ * This entity represents one saved patient record in the MySQL database.
+ * It stores the clinical values submitted by the user so that each prediction
+ * remains connected to the patient input that triggered it.
+ */
+
 import jakarta.persistence.*;
 
 @Entity

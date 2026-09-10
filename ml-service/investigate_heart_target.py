@@ -1,3 +1,10 @@
+"""
+This script focuses on validating the target variable and feature relationships for heart risk.
+
+It is a debugging/helper script used during model exploration and validation, not part of the
+runtime API path.
+"""
+
 import os
 import pandas as pd
 path = os.path.join('..','datasets','heart_disease.csv')

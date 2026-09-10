@@ -1,3 +1,10 @@
+"""
+This audit script inspects the dataset and model behavior for the heart disease pipeline.
+
+It is used to confirm whether the model is learning clinically sensible patterns and to spot
+unexpected feature drift or target inversion issues.
+"""
+
 import os
 import numpy as np
 import pandas as pd

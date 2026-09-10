@@ -1,3 +1,9 @@
+"""
+This script checks the serialized heart model bundle in the container environment.
+
+It validates the saved model metadata, classes, and output probabilities for representative cases.
+"""
+
 import os
 import pandas as pd
 import joblib

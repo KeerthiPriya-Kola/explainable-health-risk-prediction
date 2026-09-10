@@ -1,3 +1,8 @@
+/*
+ * This small reusable component formats a risk label such as High, Medium, or Low.
+ * It gives each category a consistent visual treatment across the UI.
+ */
+
 import React from "react";
 
 export default function RiskBadge({ risk }) {

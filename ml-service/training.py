@@ -1,3 +1,10 @@
+"""
+This module trains and evaluates the diabetes and heart disease models.
+
+It compares several candidate classifiers, selects the best-performing model for
+each disease, and saves the trained pipelines with metadata used by the API.
+"""
+
 from __future__ import annotations
 
 import os
@@ -28,6 +35,7 @@ class ModelBundle:
 
 
 def candidate_models(scale_pos_weight: float = 1.0) -> Dict:
+    """Return the estimator candidates evaluated during model selection."""
     return {
         "Logistic Regression": LogisticRegression(max_iter=1000, class_weight="balanced"),
         "Random Forest": RandomForestClassifier(n_estimators=250, random_state=42, class_weight="balanced"),
@@ -47,6 +55,7 @@ def candidate_models(scale_pos_weight: float = 1.0) -> Dict:
 
 
 def train_one(name: str, X, y, prep_pipeline: Pipeline, model_dir: str, feature_names: list[str]) -> Dict:
+    """Train each disease model, score it on validation data, and persist the final bundle."""
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
     results = {}
     best = None
@@ -88,6 +97,7 @@ def train_one(name: str, X, y, prep_pipeline: Pipeline, model_dir: str, feature_
 
 
 def train_all_models(dataset_dir: str, model_dir: str) -> Dict:
+    """Prepare both datasets and train the diabetes and heart models in one pass."""
     os.makedirs(model_dir, exist_ok=True)
     processed_dir = os.path.join(os.path.dirname(model_dir), "processed")
     diabetes_X, diabetes_y, diabetes_pipeline = preprocess_diabetes(dataset_dir, processed_dir)

@@ -1,3 +1,11 @@
+"""
+This module prepares the raw clinical datasets for use by the ML models.
+
+It normalizes field names, derives model-friendly features, cleans invalid rows,
+and returns sklearn pipelines that transform the same patient information used by
+the frontend and backend.
+"""
+
 from __future__ import annotations
 
 import os
@@ -16,7 +24,7 @@ HEART_FEATURES = ["age", "gender", "glucose", "bmi", "cholesterol", "bloodPressu
 
 
 def normalize_input(payload: Dict) -> Dict:
-    """Normalize API field names so both Kaggle schemas can share one contract."""
+    """Normalize API field names so the app can accept multiple clinical data schemas."""
     gender = payload.get("gender", "Male")
     return {
         "age": float(payload.get("age", 0)),
@@ -30,6 +38,7 @@ def normalize_input(payload: Dict) -> Dict:
 
 
 def remove_outliers_iqr(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
+    """Drop extreme low/high values using the interquartile range method for stability."""
     cleaned = df.copy()
     for column in columns:
         q1, q3 = cleaned[column].quantile([0.25, 0.75])
@@ -40,6 +49,7 @@ def remove_outliers_iqr(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
 
 
 def _common_pipeline(feature_names: list[str]) -> Pipeline:
+    """Create a shared preprocessing pipeline for numeric and categorical clinical fields."""
     categorical = ["gender"]
     numeric = [feature for feature in feature_names if feature not in categorical]
     preprocessor = ColumnTransformer(
@@ -52,6 +62,7 @@ def _common_pipeline(feature_names: list[str]) -> Pipeline:
 
 
 def preprocess_diabetes(dataset_dir: str, processed_dir: str) -> Tuple[pd.DataFrame, pd.Series, Pipeline]:
+    """Prepare the diabetes dataset and return the features, label vector, and preprocessing pipeline."""
     path = os.path.join(dataset_dir, "diabetes.csv")
     df = pd.read_csv(path)
     df = df.rename(columns={"blood_glucose_level": "glucose"})
@@ -74,6 +85,7 @@ def preprocess_diabetes(dataset_dir: str, processed_dir: str) -> Tuple[pd.DataFr
 
 
 def preprocess_heart(dataset_dir: str, processed_dir: str) -> Tuple[pd.DataFrame, pd.Series, Pipeline]:
+    """Prepare the cardiovascular dataset and convert raw values into the UI-facing feature set."""
     path = os.path.join(dataset_dir, "cardio_train.csv")
     df = pd.read_csv(path, sep=";")
 

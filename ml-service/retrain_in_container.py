@@ -1,3 +1,10 @@
+"""
+This script is intended for containerized training runs.
+
+It points to the mounted dataset and model directories inside the Docker environment,
+so the service can retrain itself in a consistent deployment context.
+"""
+
 import os
 from training import train_all_models
 
